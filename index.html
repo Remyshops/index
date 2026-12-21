@@ -803,6 +803,12 @@
   .pc-file-status{ font-size:12.5px; color:var(--muted); background:#fff; border:1px dashed var(--line); border-radius:10px; padding:8px 12px; margin-bottom:12px; line-height:1.6; }
   .pc-file-status[data-status="ok"]{ color:var(--green-2); }
   .pc-file-status[data-status="invalid"], .pc-file-status[data-status="error"], .pc-file-status[data-status="unknown"]{ color:#c0392b; }
+  .pc-btn.history{ background:#475569; }
+  .pc-history{ margin-top:6px; }
+  .pc-hist-item{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:13px; }
+  .pc-hist-item small{ color:var(--muted); font-size:12px; word-break:break-all; }
+  .pc-hist-item .pc-tool{ margin-inline-start:auto; }
+  .pc-tag{ margin-inline-start:auto; font-size:12px; font-weight:700; color:var(--green-2); background:#e8f7ee; border-radius:100px; padding:4px 10px; }
 
   .crm-card{
     background:var(--surface);
@@ -2048,6 +2054,11 @@
         <button type="button" class="pc-btn download" id="pcDownloadBtn">⬇️ دانلود فایل قیمت</button>
         <button type="button" class="pc-btn reset" id="pcResetBtn">↩️ بازگشت به قیمت‌های اصلی</button>
       </div>
+      <div class="pc-label">🕘 تاریخچه‌ی ذخیره‌ها</div>
+      <div class="pc-actions">
+        <button type="button" class="pc-btn history" id="pcHistoryBtn">نمایش ۱۰ ذخیره‌ی آخر</button>
+      </div>
+      <div class="pc-history" id="pcHistoryList"></div>
     </div>
   </div>
 
@@ -3533,7 +3544,7 @@ function pcShowMsg(text, ok){
 }
 
 function pcBusy(on){
-  ['pcApplyBtn', 'pcResetBtn', 'pcDownloadBtn'].forEach(id=>{
+  ['pcApplyBtn', 'pcResetBtn', 'pcDownloadBtn', 'pcHistoryBtn'].forEach(id=>{
     const b = document.getElementById(id);
     if(b) b.disabled = on;
   });
@@ -3624,7 +3635,7 @@ function pcApiError(status){
 }
 
 /* فایل تازه رو می‌خونه، mutate رو روش اجرا می‌کنه و نتیجه رو commit می‌کنه */
-async function pcCommit(mutate){
+async function pcCommit(mutate, commitMessage){
   const token = pcToken();
   const url = 'https://api.github.com/repos/' + PC_GH.owner + '/' + PC_GH.repo + '/contents/' + PC_GH.path;
   const headers = {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28'};
@@ -3645,7 +3656,7 @@ async function pcCommit(mutate){
 
   const next = mutate(base);
   const body = JSON.stringify({version: 1, updatedAt: new Date().toISOString(), prices: next}, null, 2) + '\n';
-  const payload = {message: 'بروزرسانی قیمت‌ها', content: pcB64Enc(body)};
+  const payload = {message: commitMessage || 'بروزرسانی قیمت‌ها', content: pcB64Enc(body)};
   if(sha) payload.sha = sha;
 
   let put;
@@ -3656,11 +3667,11 @@ async function pcCommit(mutate){
   return next;
 }
 
-async function pcCommitAndApply(mutate, okMsg){
+async function pcCommitAndApply(mutate, okMsg, commitMessage){
   pcBusy(true);
   pcShowMsg('⏳ در حال ذخیره‌ی قیمت‌ها…', true);
   try{
-    const next = await pcCommit(mutate);
+    const next = await pcCommit(mutate, commitMessage);
     pcOverrides = next;
     pcSetFileStatus('ok', Object.keys(next).length, 0);
     pcApplyOverrides();
@@ -3708,6 +3719,87 @@ function pcDownload(){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=> URL.revokeObjectURL(url), 1500);
   pcShowMsg('⬇️ فایل دانلود شد؛ همه‌ی قیمت‌های فعلی توشه. عددهای موردنظرت رو عوض کن و همین فایل رو جای prices.json توی گیت‌هاب بذار.', true);
+}
+
+/* ---------- تاریخچه‌ی ذخیره‌ها و برگشت به نسخه‌ی قبلی ----------
+   هر ذخیره یه commit جداست؛ این بخش ۱۰ commit آخر prices.json رو می‌خونه و
+   هر نسخه‌ای رو که بخوای، دوباره به‌عنوان یه ذخیره‌ی جدید برمی‌گردونه (تاریخچه حذف نمی‌شه). */
+function pcEsc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+function pcApiUrl(rest){
+  return 'https://api.github.com/repos/' + PC_GH.owner + '/' + PC_GH.repo + '/' + rest;
+}
+
+/* خواندن (با توکن اگه ذخیره شده باشه). برای خوندن توکن لازم نیست و درخواست نمیشه. */
+async function pcApiGet(url){
+  const headers = {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+  let t = '';
+  try{ t = sessionStorage.getItem('remyGhToken') || ''; }catch(e){ /* بی‌خیال */ }
+  if(t) headers.Authorization = 'Bearer ' + t;
+  const sep = url.indexOf('?') >= 0 ? '&' : '?';
+  let res;
+  try{ res = await fetch(url + sep + 't=' + Date.now(), {headers, cache: 'no-store'}); }
+  catch(e){ throw new Error('اتصال به گیت‌هاب برقرار نشد (اینترنت یا VPN رو چک کن)'); }
+  if(res.status === 404) throw new Error('مخزن یا فایل پیدا نشد؛ تنظیمات PC_GH رو چک کن');
+  if(!res.ok) throw pcApiError(res.status);
+  return res.json();
+}
+
+/* فقط کلیدهای شناخته‌شده‌ی عددی رو نگه می‌داره */
+function pcSanitize(src){
+  const known = new Set(pcFields.map(f => f.id));
+  const out = {};
+  Object.keys(src || {}).forEach(k=>{
+    const v = src[k];
+    if(known.has(k) && typeof v === 'number' && isFinite(v) && v >= 0) out[k] = v;
+  });
+  return out;
+}
+
+async function pcLoadHistory(){
+  const box = document.getElementById('pcHistoryList');
+  box.innerHTML = '<div class="pc-empty">در حال خوندن تاریخچه…</div>';
+  try{
+    const commits = await pcApiGet(pcApiUrl('commits?path=' + encodeURIComponent(PC_GH.path) + '&per_page=10'));
+    if(!commits.length){ box.innerHTML = '<div class="pc-empty">هنوز ذخیره‌ای ثبت نشده</div>'; return; }
+    box.innerHTML = commits.map((c, i)=>{
+      const d = c.commit.committer || c.commit.author;
+      const when = new Date(d.date).toLocaleString('fa-IR');
+      const msg = String(c.commit.message || '').split('\n')[0];
+      const action = i === 0
+        ? '<span class="pc-tag">فعلی</span>'
+        : '<button type="button" class="pc-tool pc-restore" data-sha="' + pcEsc(c.sha) + '" data-when="' + pcEsc(when) + '">↩️ برگرد به این</button>';
+      return '<div class="pc-hist-item"><div><b>' + pcEsc(when) + '</b><br><small>' + pcEsc(msg) + '</small></div>' + action + '</div>';
+    }).join('');
+  }catch(e){
+    box.innerHTML = '';
+    pcShowMsg('❌ ' + e.message, false);
+  }
+}
+
+/* محتوای prices.json در یه commit مشخص رو برمی‌گردونه */
+async function pcReadVersion(sha){
+  const j = await pcApiGet(pcApiUrl('contents/' + PC_GH.path + '?ref=' + encodeURIComponent(sha)));
+  let data;
+  try{ data = JSON.parse(pcB64Dec(j.content)); }
+  catch(e){ throw new Error('فایل این نسخه خونده نشد'); }
+  return pcSanitize((data && data.prices) || data);
+}
+
+async function pcRestoreVersion(sha, when){
+  if(!confirm('قیمت‌ها به نسخه‌ی ' + when + ' برگردن؟ این تغییر روی سایت برای همه هم اعمال میشه.')) return;
+  pcBusy(true);
+  pcShowMsg('⏳ در حال خوندن نسخه‌ی قبلی…', true);
+  let oldMap;
+  try{ oldMap = await pcReadVersion(sha); }
+  catch(e){ pcBusy(false); pcShowMsg('❌ ' + e.message, false); return; }
+  pcBusy(false);
+  await pcCommitAndApply(() => oldMap,
+    '↩️ قیمت‌ها به نسخه‌ی ' + when + ' برگشتن',
+    'بازگردانی قیمت‌ها به یک نسخه‌ی قبلی');
+  await pcLoadHistory();
 }
 
 /* ---------- بخش نمایش و انتخاب ---------- */
@@ -3787,6 +3879,11 @@ document.getElementById('pcSelectNone').addEventListener('click', ()=> pcSetAllP
 document.getElementById('pcApplyBtn').addEventListener('click', pcApply);
 document.getElementById('pcResetBtn').addEventListener('click', pcReset);
 document.getElementById('pcDownloadBtn').addEventListener('click', pcDownload);
+document.getElementById('pcHistoryBtn').addEventListener('click', pcLoadHistory);
+document.getElementById('pcHistoryList').addEventListener('click', e=>{
+  const b = e.target.closest ? e.target.closest('.pc-restore') : null;
+  if(b) pcRestoreVersion(b.dataset.sha, b.dataset.when);
+});
 
 /* ---------- راه‌اندازی: اول نمای اصلی، بعد قیمت‌های منتشرشده ---------- */
 buildPcRows();

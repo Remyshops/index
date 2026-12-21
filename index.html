@@ -765,6 +765,42 @@
   .crm-view{ display:none; }
   .crm-view.show{ display:block; }
   .crm-filter-tabs{ display:flex; gap:8px; margin-bottom:16px; }
+
+  /* ---------- کنترل قیمت ---------- */
+  .pc-view{ display:none; }
+  .pc-view.show{ display:block; }
+  .pc-box{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .pc-label{ font-size:13.5px; font-weight:700; margin:16px 0 8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pc-note{ font-size:12px; font-weight:500; color:var(--muted); }
+  .pc-choices{ display:flex; gap:8px; flex-wrap:wrap; }
+  .pc-choice{ flex:1 1 150px; background:#fff; border:1px solid var(--line); color:var(--muted); padding:10px 12px; border-radius:12px; font-family:inherit; font-size:13.5px; cursor:pointer; transition:border-color .2s, color .2s, background .2s; }
+  .pc-choice:hover{ border-color:var(--drop); color:var(--text); }
+  .pc-choice.active{ background:linear-gradient(135deg, var(--drop), var(--drop-2)); border-color:var(--drop); color:#fff; font-weight:700; }
+  .pc-choice.pc-dir[data-dir="up"].active{ background:linear-gradient(135deg, #16a34a, #0e7a3b); border-color:#16a34a; }
+  .pc-choice.pc-dir[data-dir="down"].active{ background:linear-gradient(135deg, #dc2626, #991b1b); border-color:#dc2626; }
+  .pc-amount{ margin-top:10px; text-align:center; }
+  .pc-pick-wrap{ margin-top:10px; }
+  .pc-pick-tools{ display:flex; gap:8px; margin-bottom:8px; }
+  .pc-tool{ background:#fff; border:1px solid var(--line); color:var(--muted); padding:6px 12px; border-radius:100px; font-family:inherit; font-size:12.5px; cursor:pointer; }
+  .pc-tool:hover{ border-color:var(--drop); color:var(--text); }
+  .pc-pick-list{ max-height:260px; overflow:auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:4px 10px; }
+  .pc-pick-item{ display:flex; align-items:center; gap:8px; padding:7px 2px; font-size:13px; border-bottom:1px dashed var(--line); cursor:pointer; }
+  .pc-pick-item:last-child{ border-bottom:none; }
+  .pc-pick-item small{ margin-inline-start:auto; color:var(--muted); font-size:11.5px; }
+  .pc-table-wrap{ overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:12px; }
+  .pc-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .pc-table th, .pc-table td{ padding:8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  .pc-table th{ color:var(--muted); font-weight:600; background:var(--surface); }
+  .pc-table .pc-name{ white-space:normal; min-width:140px; }
+  .pc-table .pc-new{ color:var(--drop); font-weight:700; }
+  .pc-empty{ text-align:center; color:var(--muted); padding:16px !important; }
+  .pc-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .pc-btn{ flex:1 1 180px; border:none; padding:12px 14px; border-radius:12px; font-family:inherit; font-size:13.5px; font-weight:700; cursor:pointer; color:#fff; }
+  .pc-btn.apply{ background:linear-gradient(135deg, var(--drop), var(--drop-2)); }
+  .pc-btn.reset{ background:#64748b; }
+  .pc-btn.download{ background:#0e7a3b; }
+  .pc-btn:disabled{ opacity:.6; cursor:default; }
+
   .crm-card{
     background:var(--surface);
     border:1px solid var(--line);
@@ -1714,6 +1750,7 @@
     <button class="mode-tab" id="modeWholesaleBtn" type="button">📦 قیمت عمده</button>
     <button class="mode-tab" id="modeBulkBtn" type="button">🚛 خرید عمده حجمی ۱۷۰ کارتن به بالا</button>
     <button class="mode-tab" id="modeInvoiceBtn" type="button" style="display:none;">🧾 صدور فاکتور</button>
+    <button class="mode-tab" id="modePriceBtn" type="button" style="display:none;">💲 کنترل قیمت</button>
     <button class="mode-tab" id="modeProfitBtn" type="button" style="display:none;">📊 محاسبه سود</button>
     <button class="mode-tab" id="modeCRMBtn" type="button" style="display:none;">🧑‍🤝‍🧑 پیگیری مشتری</button>
   </div>
@@ -1952,6 +1989,61 @@
     <div class="saved-inv no-print" id="savedInvBox" style="display:none;">
       <div class="saved-inv-title"><span>🗂 فاکتورهای ذخیره‌شده <span id="savedInvCount"></span></span><button type="button" class="saved-inv-btn" id="savedInvExportAll" style="margin-inline-start:auto;">📥 دانلود همه</button></div>
       <div id="savedInvList"></div>
+    </div>
+  </div>
+
+  <!-- ================= کنترل قیمت ================= -->
+  <div class="pc-view" id="priceView">
+    <div class="section-title" id="priceSection"><span class="drop"></span><h2>کنترل قیمت</h2><span class="line"></span></div>
+    <div class="section-sub">قیمت‌هایی که این‌جا تغییر می‌دی، روی سایت برای همه‌ی بازدیدکننده‌ها هم نمایش داده میشن</div>
+
+    <div class="pc-box">
+      <div class="pc-label">۱. کدام قیمت؟</div>
+      <div class="pc-choices">
+        <button type="button" class="pc-choice pc-type active" data-type="wholesale">🚛 قیمت عمده</button>
+        <button type="button" class="pc-choice pc-type" data-type="retail">🛍 قیمت خرده</button>
+      </div>
+
+      <div class="pc-label">۲. نوع تغییر</div>
+      <div class="pc-choices">
+        <button type="button" class="pc-choice pc-dir active" data-dir="up">⬆️ افزایش قیمت</button>
+        <button type="button" class="pc-choice pc-dir" data-dir="down">⬇️ کاهش قیمت</button>
+      </div>
+
+      <div class="pc-label">۳. مقدار تغییر</div>
+      <div class="pc-choices">
+        <button type="button" class="pc-choice pc-mode active" data-mode="percent">درصدی (٪)</button>
+        <button type="button" class="pc-choice pc-mode" data-mode="amount">مبلغ ثابت (تومان)</button>
+      </div>
+      <input type="text" id="pcAmount" class="lead-field pc-amount" inputmode="decimal" placeholder="مثلاً ۱۰ (درصد)" autocomplete="off">
+
+      <div class="pc-label">۴. محدوده</div>
+      <div class="pc-choices">
+        <button type="button" class="pc-choice pc-scope active" data-scope="all">کلی (همه محصولات)</button>
+        <button type="button" class="pc-choice pc-scope" data-scope="selected">جزئی (انتخاب محصول)</button>
+      </div>
+      <div class="pc-pick-wrap" id="pcPickWrap" style="display:none;">
+        <div class="pc-pick-tools">
+          <button type="button" class="pc-tool" id="pcSelectAll">انتخاب همه</button>
+          <button type="button" class="pc-tool" id="pcSelectNone">لغو انتخاب</button>
+        </div>
+        <div class="pc-pick-list" id="pcPickList"></div>
+      </div>
+
+      <div class="pc-label">پیش‌نمایش <span class="pc-note" id="pcPreviewNote"></span></div>
+      <div class="pc-table-wrap">
+        <table class="pc-table">
+          <thead id="pcPreviewHead"></thead>
+          <tbody id="pcPreviewBody"></tbody>
+        </table>
+      </div>
+
+      <div class="lead-msg" id="pcMsg"></div>
+      <div class="pc-actions">
+        <button type="button" class="pc-btn apply" id="pcApplyBtn">✅ اعمال و نمایش برای همه</button>
+        <button type="button" class="pc-btn download" id="pcDownloadBtn">⬇️ دانلود فایل قیمت</button>
+        <button type="button" class="pc-btn reset" id="pcResetBtn">↩️ بازگشت به قیمت‌های اصلی</button>
+      </div>
     </div>
   </div>
 
@@ -2506,6 +2598,8 @@ const modeBulkBtn = document.getElementById('modeBulkBtn');
 const modeInvoiceBtn = document.getElementById('modeInvoiceBtn');
 const modeProfitBtn = document.getElementById('modeProfitBtn');
 const modeCRMBtn = document.getElementById('modeCRMBtn');
+const modePriceBtn = document.getElementById('modePriceBtn');
+const priceViewEl = document.getElementById('priceView');
 
 /* ---------- دکمه فاکتور مخفیه؛ با ۵ بار ضربه روی لوگو ظرف ۳ ثانیه آشکار میشه ---------- */
 (function(){
@@ -2521,6 +2615,7 @@ const modeCRMBtn = document.getElementById('modeCRMBtn');
     if(tapCount >= 5){
       tapCount = 0;
       modeInvoiceBtn.style.display = '';
+      modePriceBtn.style.display = '';
       /* دکمه‌های سود/CRM فقط اگه کاربر همین الان با پروفایلی که دسترسی داره وارد شده باشه نشون داده می‌شن */
       try{
         const savedProfileId = sessionStorage.getItem('remyInvoiceProfile');
@@ -2845,6 +2940,11 @@ function invoiceSectionOffset(){
   return el ? el.getBoundingClientRect().top + window.scrollY - 16 : 0;
 }
 
+function priceSectionOffset(){
+  const el = document.getElementById('priceSection');
+  return el ? el.getBoundingClientRect().top + window.scrollY - 16 : 0;
+}
+
 function crmSectionOffset(){
   const el = document.getElementById('crmSection');
   return el ? el.getBoundingClientRect().top + window.scrollY - 16 : 0;
@@ -2861,6 +2961,8 @@ function setActiveMode(mode){
   wholesaleViewEl.classList.toggle('show', mode === 'wholesale');
   invoiceViewEl.classList.toggle('show', mode === 'invoice');
   crmViewEl.classList.toggle('show', mode === 'crm');
+  priceViewEl.classList.toggle('show', mode === 'prices');
+  modePriceBtn.classList.toggle('active', mode === 'prices');
 }
 
 modeRetailBtn.addEventListener('click', ()=>{
@@ -2910,6 +3012,19 @@ modeInvoiceBtn.addEventListener('click', ()=>{
     openInvoicePassModal();
   }
 });
+modePriceBtn.addEventListener('click', ()=>{
+  if(invoiceUnlocked){
+    let allowed = false;
+    try{
+      const savedProfileId = sessionStorage.getItem('remyInvoiceProfile');
+      allowed = !!(savedProfileId && sellerProfiles[savedProfileId] && sellerProfiles[savedProfileId].permissions.prices);
+    }catch(e){ /* بی‌خیال */ }
+    if(allowed) pcOpenSection();
+  } else {
+    pendingInvoiceAction = 'prices';
+    openInvoicePassModal();
+  }
+});
 modeCRMBtn.addEventListener('click', ()=>{
   if(invoiceUnlocked){
     let allowed = false;
@@ -2952,7 +3067,7 @@ const sellerProfiles = {
     companyName: "پخش محصولات نانو غیاث - مدرسی",
     sellerAddress: "یزد",
     /* own و sister دسترسی کامل دارن، بقیه فقط صدور فاکتور */
-    permissions: { profit: true, crm: true }
+    permissions: { profit: true, crm: true, prices: true }
   },
   sister: {
     username: "maryam",
@@ -2965,7 +3080,7 @@ const sellerProfiles = {
     bankName: "مریم السادات مدرسی",
     companyName: "پخش محصولات نانو غیاث - مدرسی",
     sellerAddress: "یزد",
-    permissions: { profit: true, crm: true }
+    permissions: { profit: true, crm: true, prices: true }
   },
   akram: {
     username: "akram",
@@ -2979,7 +3094,7 @@ const sellerProfiles = {
     companyName: "پخش نانو جی پلاس",
     sellerAddress: "مشهد",
     /* دسترسی به پیگیری مشتری (CRM) داره، ولی به محاسبه سود نه */
-    permissions: { profit: false, crm: true }
+    permissions: { profit: false, crm: true, prices: true }
   }
 };
 
@@ -2998,6 +3113,7 @@ function applyModeButtonPermissions(profile){
   const perms = (profile && profile.permissions) || {};
   modeProfitBtn.style.display = perms.profit ? '' : 'none';
   modeCRMBtn.style.display = perms.crm ? '' : 'none';
+  modePriceBtn.style.display = perms.prices ? '' : 'none';
   const invProfitBtn = document.getElementById('invoiceProfitBtn');
   if(invProfitBtn) invProfitBtn.style.display = perms.profit ? '' : 'none';
   if(typeof renderSavedInvoices === 'function') renderSavedInvoices();
@@ -3030,6 +3146,14 @@ function applySellerProfile(profile){
 }
 
 function openInvoicePassModal(){
+  const isPrices = pendingInvoiceAction === 'prices';
+  const h = invoicePassOverlay.querySelector('h3');
+  const d = invoicePassOverlay.querySelector('p');
+  if(h) h.textContent = isPrices ? '🔒 ورود به کنترل قیمت' : '🔒 ورود به بخش فاکتور';
+  if(d) d.textContent = isPrices ? 'برای کنترل قیمت، نام کاربری و رمز رو وارد کن' : 'برای دسترسی به صدور فاکتور، نام کاربری و رمز رو وارد کن';
+  openInvoicePassModalRaw();
+}
+function openInvoicePassModalRaw(){
   const invoiceUserInput = document.getElementById('invoiceUserInput');
   if(invoiceUserInput) invoiceUserInput.value = "";
   invoicePassInput.value = "";
@@ -3056,7 +3180,14 @@ function trySubmitInvoicePass(){
     applySellerProfile(match.profile);
     applyModeButtonPermissions(match.profile);
     closeInvoicePassModal();
-    if(pendingInvoiceAction === 'profit'){
+    if(pendingInvoiceAction === 'prices'){
+      if(match.profile.permissions && match.profile.permissions.prices){
+        pcOpenSection();
+      } else {
+        setActiveMode('invoice');
+        window.scrollTo({top: invoiceSectionOffset(), behavior:'smooth'});
+      }
+    } else if(pendingInvoiceAction === 'profit'){
       if(match.profile.permissions && match.profile.permissions.profit){
         window.open('https://remyshops.github.io/Mohasebe_sood/', '_blank', 'noopener');
       } else {
@@ -3274,11 +3405,368 @@ END:VCARD`;
   link.click();
 });
 
+/* ================= کنترل قیمت (عمده / خرده، افزایش / کاهش) =================
+   تغییر قیمت‌ها برای همه‌ی بازدیدکننده‌ها نمایش داده میشه:
+   تغییرات در فایل prices.json کنار همین صفحه ذخیره میشه و صفحه هر بار اون رو می‌خونه.
+   ذخیره با توکن گیت‌هاب انجام میشه؛ توکن فقط تا بستن همین تب (sessionStorage) نگه داشته میشه.
+   قیمت عمده = فیلد buy (ستون «قیمت خرید» جدول عمده).
+   قیمت خرده = قیمت محصول (price) و ستون «قیمت فروش» جدول عمده (sell). */
+const PC_GH = {
+  owner: 'remyshops',           // نام کاربری گیت‌هاب
+  repo: 'remyshops.github.io',  // نام مخزن
+  branch: 'main',               // شاخه‌ای که سایت ازش منتشر میشه
+  path: 'prices.json'           // مسیر فایل توی مخزن؛ اگه این صفحه توی پوشه‌ست، مسیر کامل رو بذار (مثلاً index/prices.json)
+};
+const PC_READ_URL = 'prices.json'; // خوندن از کنار همین صفحه
+
+const pcFields = []; // هر قیمت قابل تغییر: {id, obj, key, original}
+const pcRows = [];   // هر ردیف یک محصول، با قیمت‌های خرده و عمده‌اش
+let pcOverrides = {}; // قیمت‌های منتشرشده روی سایت: {شناسه: مبلغ}
+let pcType = 'wholesale';  // wholesale | retail
+let pcDir = 'up';          // up | down
+let pcMode = 'percent';    // percent | amount
+let pcScope = 'all';       // all | selected
+const pcPicked = new Set(); // اندیس ردیف‌های انتخاب‌شده در حالت جزئی
+
+function pcRegister(id, obj, key){
+  const f = {id, obj, key, original: obj[key]};
+  pcFields.push(f);
+  return f;
+}
+
+function buildPcRows(){
+  pcFields.length = 0;
+  pcRows.length = 0;
+  const squash = s => String(s || '').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+  const wsName = w => wholesaleNameAliases[w.name] || w.name;
+  const wsItems = [];
+  wholesaleCategories.forEach(c=> c.items.forEach(w=> wsItems.push({w, tab: c.tab})));
+  const retail = [];
+  products.forEach(p=> retail.push({name: p.name, group: p.cat, obj: p}));
+  simpleCategories.forEach(c=> c.items.forEach(it=>{
+    if(it && typeof it === 'object' && it.price != null) retail.push({name: it.name, group: c.title, obj: it});
+  }));
+
+  /* جفت‌کردن قیمت خرده با عمده: اول تطابق دقیق اسم، بعد برای باقی‌مونده‌ها بدون پرانتز.
+     ترتیب مهمه: بدون پرانتز «واکس براق کننده لاستیک» و «... ( براق شاین)» یکی می‌شن. */
+  const pairs = new Map();
+  const usedWs = new Set();
+  const pairWith = (r, matches)=>{
+    const hit = wsItems.find(x=> !usedWs.has(x.w) && matches(wsName(x.w)));
+    if(hit){ pairs.set(r, hit.w); usedWs.add(hit.w); }
+  };
+  retail.forEach(r=> pairWith(r, n => squash(n) === squash(r.name)));
+  retail.forEach(r=> { if(!pairs.has(r)) pairWith(r, n => normalizeProductName(n) === normalizeProductName(r.name)); });
+
+  const addRow = (name, group, retailObj, ws)=>{
+    const row = {name, group, fields: []};
+    if(retailObj) row.fields.push(pcRegister('R:' + name, retailObj, 'price'));
+    if(ws){
+      row.fields.push(pcRegister('WB:' + ws.name, ws, 'buy'));
+      row.fields.push(pcRegister('WS:' + ws.name, ws, 'sell'));
+    }
+    pcRows.push(row);
+  };
+  retail.forEach(r=> addRow(r.name, r.group, r.obj, pairs.get(r) || null));
+  wsItems.forEach(x=>{ if(!usedWs.has(x.w)) addRow(x.w.name, x.tab, null, x.w); });
+}
+
+function pcFa(n){ return Number(n).toLocaleString('en-US'); }
+
+function pcParseAmount(s){
+  const t = String(s || '')
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[٬,\s]/g, '')
+    .replace('٫', '.');
+  return parseFloat(t);
+}
+
+/* گرد کردن به نزدیک‌ترین ۱۰۰۰ تومان */
+function pcNextPrice(current, dir, mode, amt){
+  const raw = mode === 'percent' ? current * (1 + dir * amt / 100) : current + dir * amt;
+  return Math.max(0, Math.round(raw / 1000) * 1000);
+}
+
+function pcReadAmount(){
+  const amt = pcParseAmount(document.getElementById('pcAmount').value);
+  if(!isFinite(amt) || amt <= 0) return {ok:false, msg:'مقدار تغییر رو وارد کن (عددی بزرگ‌تر از صفر)'};
+  if(pcDir === 'down' && pcMode === 'percent' && amt >= 100) return {ok:false, msg:'کاهش درصدی باید کمتر از ۱۰۰ باشه'};
+  return {ok:true, amt};
+}
+
+/* فیلدهایی که با نوع انتخاب‌شده تغییر می‌کنن */
+function pcTypeFields(row){
+  return row.fields.filter(f => pcType === 'wholesale' ? f.key === 'buy' : (f.key === 'price' || f.key === 'sell'));
+}
+function pcEligibleRows(){ return pcRows.filter(r => pcTypeFields(r).length > 0); }
+function pcScopeRows(){
+  const eligible = pcEligibleRows();
+  return pcScope === 'all' ? eligible : eligible.filter(r => pcPicked.has(pcRows.indexOf(r)));
+}
+
+/* قیمت‌های منتشرشده را روی داده‌ی صفحه می‌نشونه (هرچی نباشه، قیمت اصلی) */
+function pcApplyOverrides(){
+  pcFields.forEach(f=>{
+    f.obj[f.key] = Object.prototype.hasOwnProperty.call(pcOverrides, f.id) ? pcOverrides[f.id] : f.original;
+  });
+}
+
+/* روی نسخه‌ی تازه‌ی فایل حساب می‌کنه، نه روی حافظه‌ی این تب */
+function pcMutateApply(base, targets, dir, mode, amt){
+  const next = Object.assign({}, base);
+  targets.forEach(f=>{
+    const cur = Object.prototype.hasOwnProperty.call(base, f.id) ? base[f.id] : f.original;
+    const v = pcNextPrice(cur, dir, mode, amt);
+    if(v === f.original) delete next[f.id]; else next[f.id] = v;
+  });
+  return next;
+}
+
+function pcShowMsg(text, ok){
+  const el = document.getElementById('pcMsg');
+  el.textContent = text;
+  el.className = 'lead-msg show ' + (ok ? 'ok' : 'err');
+}
+
+function pcBusy(on){
+  ['pcApplyBtn', 'pcResetBtn', 'pcDownloadBtn'].forEach(id=>{
+    const b = document.getElementById(id);
+    if(b) b.disabled = on;
+  });
+}
+
+function pcRefresh(){
+  invoiceCatalog = buildInvoiceCatalog();
+  populateInvoiceProductSelect();
+  renderGrid(document.getElementById('searchInput').value);
+  renderBestSellers();
+  renderWholesaleTables();
+  pcRenderPreview();
+}
+
+/* ---------- خواندن و ذخیره‌ی فایل قیمت ---------- */
+async function pcLoadPublished(){
+  try{
+    const res = await fetch(PC_READ_URL + '?v=' + Date.now(), {cache: 'no-store'});
+    if(!res.ok) return {};
+    const data = await res.json();
+    const prices = (data && data.prices) || {};
+    const out = {};
+    pcFields.forEach(f=>{
+      const v = prices[f.id];
+      if(typeof v === 'number' && isFinite(v) && v >= 0) out[f.id] = v;
+    });
+    return out;
+  }catch(e){ return {}; }
+}
+
+function pcB64Enc(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b=> { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+function pcB64Dec(b64){
+  const bin = atob(String(b64).replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+
+function pcToken(){
+  let t = '';
+  try{ t = sessionStorage.getItem('remyGhToken') || ''; }catch(e){ /* بی‌خیال */ }
+  if(!t){
+    t = (prompt('توکن گیت‌هاب رو وارد کن (فقط تا بستن این تب نگه داشته میشه):') || '').trim();
+    if(!t) throw new Error('توکن وارد نشد؛ قیمت‌ها ذخیره نشدن');
+    try{ sessionStorage.setItem('remyGhToken', t); }catch(e){ /* بی‌خیال */ }
+  }
+  return t;
+}
+
+function pcApiError(status){
+  if(status === 401 || status === 403){
+    try{ sessionStorage.removeItem('remyGhToken'); }catch(e){ /* بی‌خیال */ }
+    return new Error('توکن گیت‌هاب معتبر نیست یا دسترسی نداره (' + status + ')');
+  }
+  if(status === 404) return new Error('مخزن یا فایل پیدا نشد؛ تنظیمات PC_GH رو چک کن');
+  if(status === 409) return new Error('فایل همزمان توسط جای دیگه تغییر کرد؛ دوباره تلاش کن');
+  return new Error('خطا از گیت‌هاب (' + status + ')');
+}
+
+/* فایل تازه رو می‌خونه، mutate رو روش اجرا می‌کنه و نتیجه رو commit می‌کنه */
+async function pcCommit(mutate){
+  const token = pcToken();
+  const url = 'https://api.github.com/repos/' + PC_GH.owner + '/' + PC_GH.repo + '/contents/' + PC_GH.path;
+  const headers = {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28'};
+
+  let res;
+  try{ res = await fetch(url + '?ref=' + PC_GH.branch + '&t=' + Date.now(), {headers, cache: 'no-store'}); }
+  catch(e){ throw new Error('اتصال به گیت‌هاب برقرار نشد (اینترنت یا VPN رو چک کن)'); }
+
+  let base = {}, sha = null;
+  if(res.status === 200){
+    const j = await res.json();
+    sha = j.sha;
+    try{ base = (JSON.parse(pcB64Dec(j.content)).prices) || {}; }
+    catch(e){ throw new Error('فایل prices.json خونده نشد؛ ذخیره متوقف شد'); }
+  } else if(res.status !== 404){
+    throw pcApiError(res.status);
+  }
+
+  const next = mutate(base);
+  const body = JSON.stringify({version: 1, updatedAt: new Date().toISOString(), prices: next}, null, 2) + '\n';
+  const payload = {message: 'بروزرسانی قیمت‌ها', content: pcB64Enc(body), branch: PC_GH.branch};
+  if(sha) payload.sha = sha;
+
+  let put;
+  try{
+    put = await fetch(url, {method: 'PUT', headers: Object.assign({}, headers, {'Content-Type': 'application/json'}), body: JSON.stringify(payload)});
+  }catch(e){ throw new Error('ارسال به گیت‌هاب ناموفق بود (اتصال)'); }
+  if(!put.ok) throw pcApiError(put.status);
+  return next;
+}
+
+async function pcCommitAndApply(mutate, okMsg){
+  pcBusy(true);
+  pcShowMsg('⏳ در حال ذخیره‌ی قیمت‌ها…', true);
+  try{
+    const next = await pcCommit(mutate);
+    pcOverrides = next;
+    pcApplyOverrides();
+    pcRefresh();
+    pcShowMsg(okMsg + '. معمولاً چند دقیقه طول می‌کشه تا برای همه‌ی بازدیدکننده‌ها نمایش داده بشه.', true);
+  }catch(e){
+    pcShowMsg('❌ ' + (e && e.message ? e.message : 'ذخیره نشد'), false);
+  }finally{
+    pcBusy(false);
+  }
+}
+
+async function pcApply(){
+  const check = pcReadAmount();
+  if(!check.ok){ pcShowMsg(check.msg, false); return; }
+  const rows = pcScopeRows();
+  if(!rows.length){ pcShowMsg('اول حداقل یک محصول انتخاب کن', false); return; }
+  const targets = rows.flatMap(r => pcTypeFields(r));
+  const unit = pcMode === 'percent' ? (check.amt + '٪') : (pcFa(check.amt) + ' تومان');
+  const verb = pcDir === 'up' ? 'افزایش' : 'کاهش';
+  const kind = pcType === 'wholesale' ? 'قیمت عمده' : 'قیمت خرده';
+  if(!confirm(verb + ' ' + unit + ' ' + kind + ' ' + rows.length + ' محصول، روی سایت برای همه اعمال بشه؟')) return;
+  const dir = pcDir === 'up' ? 1 : -1;
+  await pcCommitAndApply(base => pcMutateApply(base, targets, dir, pcMode, check.amt),
+    '✅ ' + kind + ' ' + rows.length + ' محصول به‌روز شد');
+}
+
+async function pcReset(){
+  if(!confirm('همه‌ی قیمت‌های روی سایت (عمده و خرده) به حالت اصلی برگردن؟')) return;
+  await pcCommitAndApply(() => ({}), '↩️ قیمت‌ها به حالت اصلی برگشتن');
+}
+
+function pcDownload(){
+  const data = {version: 1, updatedAt: new Date().toISOString(), prices: pcOverrides};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'prices.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 1500);
+  pcShowMsg('⬇️ فایل prices.json دانلود شد. اگه ذخیره‌ی خودکار کار نکرد، همین فایل رو جای prices.json توی گیت‌هاب بذار.', true);
+}
+
+/* ---------- بخش نمایش و انتخاب ---------- */
+function pcRenderPreview(){
+  const body = document.getElementById('pcPreviewBody');
+  const note = document.getElementById('pcPreviewNote');
+  document.getElementById('pcPreviewHead').innerHTML = pcType === 'wholesale'
+    ? '<tr><th>محصول</th><th>عمده فعلی</th><th>عمده جدید</th></tr>'
+    : '<tr><th>محصول</th><th>خرده فعلی</th><th>خرده جدید</th></tr>';
+  const check = pcReadAmount();
+  const dir = pcDir === 'up' ? 1 : -1;
+  const rows = pcScopeRows();
+  if(!rows.length){
+    body.innerHTML = '<tr><td colspan="3" class="pc-empty">هنوز محصولی انتخاب نشده</td></tr>';
+  }else{
+    body.innerHTML = rows.map(r=>{
+      const f = pcTypeFields(r)[0];
+      const next = check.ok ? pcFa(pcNextPrice(f.obj[f.key], dir, pcMode, check.amt)) : '—';
+      return `<tr><td class="pc-name">${r.name}</td><td>${pcFa(f.obj[f.key])}</td><td class="pc-new">${next}</td></tr>`;
+    }).join('');
+  }
+  note.textContent = check.ok ? (rows.length ? rows.length + ' محصول' : '') : check.msg;
+}
+
+function pcBuildPickList(){
+  const list = document.getElementById('pcPickList');
+  list.innerHTML = pcEligibleRows().map(r=>{
+    const i = pcRows.indexOf(r);
+    return `<label class="pc-pick-item"><input type="checkbox" data-idx="${i}"${pcPicked.has(i) ? ' checked' : ''}><span>${r.name}</span><small>${r.group}</small></label>`;
+  }).join('');
+}
+
+function pcSetAllPicks(on){
+  pcPicked.clear();
+  if(on) pcEligibleRows().forEach(r=> pcPicked.add(pcRows.indexOf(r)));
+  document.querySelectorAll('#pcPickList input[data-idx]').forEach(cb=>{ cb.checked = on; });
+  pcRenderPreview();
+}
+
+function pcOpenSection(){
+  setActiveMode('prices');
+  window.scrollTo({top: priceSectionOffset(), behavior:'smooth'});
+}
+
+/* ---------- اتصال دکمه‌ها ---------- */
+document.querySelectorAll('.pc-type').forEach(btn=> btn.addEventListener('click', ()=>{
+  pcType = btn.dataset.type;
+  document.querySelectorAll('.pc-type').forEach(b=> b.classList.toggle('active', b === btn));
+  pcBuildPickList();
+  pcRenderPreview();
+}));
+document.querySelectorAll('.pc-dir').forEach(btn=> btn.addEventListener('click', ()=>{
+  pcDir = btn.dataset.dir;
+  document.querySelectorAll('.pc-dir').forEach(b=> b.classList.toggle('active', b === btn));
+  pcRenderPreview();
+}));
+document.querySelectorAll('.pc-mode').forEach(btn=> btn.addEventListener('click', ()=>{
+  pcMode = btn.dataset.mode;
+  document.querySelectorAll('.pc-mode').forEach(b=> b.classList.toggle('active', b === btn));
+  document.getElementById('pcAmount').placeholder = pcMode === 'percent' ? 'مثلاً ۱۰ (درصد)' : 'مثلاً ۱۰۰۰۰۰ (تومان)';
+  pcRenderPreview();
+}));
+document.querySelectorAll('.pc-scope').forEach(btn=> btn.addEventListener('click', ()=>{
+  pcScope = btn.dataset.scope;
+  document.querySelectorAll('.pc-scope').forEach(b=> b.classList.toggle('active', b === btn));
+  document.getElementById('pcPickWrap').style.display = pcScope === 'selected' ? '' : 'none';
+  pcRenderPreview();
+}));
+document.getElementById('pcPickList').addEventListener('change', e=>{
+  const idx = Number(e.target.dataset.idx);
+  if(e.target.checked) pcPicked.add(idx); else pcPicked.delete(idx);
+  pcRenderPreview();
+});
+document.getElementById('pcAmount').addEventListener('input', pcRenderPreview);
+document.getElementById('pcSelectAll').addEventListener('click', ()=> pcSetAllPicks(true));
+document.getElementById('pcSelectNone').addEventListener('click', ()=> pcSetAllPicks(false));
+document.getElementById('pcApplyBtn').addEventListener('click', pcApply);
+document.getElementById('pcResetBtn').addEventListener('click', pcReset);
+document.getElementById('pcDownloadBtn').addEventListener('click', pcDownload);
+
+/* ---------- راه‌اندازی: اول نمای اصلی، بعد قیمت‌های منتشرشده ---------- */
+buildPcRows();
+pcApplyOverrides();
+pcBuildPickList();
+pcRenderPreview();
+pcLoadPublished().then(map=>{
+  pcOverrides = map;
+  pcApplyOverrides();
+  pcRefresh();
+});
+
 /* ================= INVOICE (صدور فاکتور) ================= */
 
 /* کاتالوگ فاکتور: ترکیب محصولات خرده + عمده، بر اساس نام. اگه قیمت عمده
    موجود نباشه، از قیمت خرده به‌عنوان جایگزین استفاده می‌شه. */
-const invoiceCatalog = (function(){
+function buildInvoiceCatalog(){
   const map = {};
   function ensure(name){
     if(!map[name]) map[name] = {name, retail:null, wholesale:null};
@@ -3294,7 +3782,8 @@ const invoiceCatalog = (function(){
     if(e.retail == null) e.retail = it.sell;
   }));
   return Object.values(map).sort((a,b)=> a.name.localeCompare(b.name, "fa"));
-})();
+}
+let invoiceCatalog = buildInvoiceCatalog();
 
 const invoiceProductSelect = document.getElementById('invoiceProductSelect');
 const invoiceCustomNameInput = document.getElementById('invoiceCustomName');

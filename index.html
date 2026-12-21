@@ -3693,15 +3693,21 @@ async function pcReset(){
   await pcCommitAndApply(() => ({}), '↩️ قیمت‌ها به حالت اصلی برگشتن');
 }
 
+/* همه‌ی قیمت‌های فعلی رو با شناسه‌شون برمی‌گردونه (برای ویرایش دستی) */
+function pcExportData(){
+  const prices = {};
+  pcFields.forEach(f=>{ prices[f.id] = f.obj[f.key]; });
+  return {version: 1, updatedAt: new Date().toISOString(), prices};
+}
+
 function pcDownload(){
-  const data = {version: 1, updatedAt: new Date().toISOString(), prices: pcOverrides};
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const blob = new Blob([JSON.stringify(pcExportData(), null, 2) + '\n'], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = 'prices.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=> URL.revokeObjectURL(url), 1500);
-  pcShowMsg('⬇️ فایل prices.json دانلود شد. اگه ذخیره‌ی خودکار کار نکرد، همین فایل رو جای prices.json توی گیت‌هاب بذار.', true);
+  pcShowMsg('⬇️ فایل دانلود شد؛ همه‌ی قیمت‌های فعلی توشه. عددهای موردنظرت رو عوض کن و همین فایل رو جای prices.json توی گیت‌هاب بذار.', true);
 }
 
 /* ---------- بخش نمایش و انتخاب ---------- */

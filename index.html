@@ -800,6 +800,9 @@
   .pc-btn.reset{ background:#64748b; }
   .pc-btn.download{ background:#0e7a3b; }
   .pc-btn:disabled{ opacity:.6; cursor:default; }
+  .pc-file-status{ font-size:12.5px; color:var(--muted); background:#fff; border:1px dashed var(--line); border-radius:10px; padding:8px 12px; margin-bottom:12px; line-height:1.6; }
+  .pc-file-status[data-status="ok"]{ color:var(--green-2); }
+  .pc-file-status[data-status="invalid"], .pc-file-status[data-status="error"], .pc-file-status[data-status="unknown"]{ color:#c0392b; }
 
   .crm-card{
     background:var(--surface);
@@ -2030,6 +2033,7 @@
         <div class="pc-pick-list" id="pcPickList"></div>
       </div>
 
+      <div class="pc-file-status" id="pcFileStatus">در حال خواندن فایل قیمت…</div>
       <div class="pc-label">پیش‌نمایش <span class="pc-note" id="pcPreviewNote"></span></div>
       <div class="pc-table-wrap">
         <table class="pc-table">
@@ -3412,12 +3416,11 @@ END:VCARD`;
    قیمت عمده = فیلد buy (ستون «قیمت خرید» جدول عمده).
    قیمت خرده = قیمت محصول (price) و ستون «قیمت فروش» جدول عمده (sell). */
 const PC_GH = {
-  owner: 'remyshops',           // نام کاربری گیت‌هاب
-  repo: 'remyshops.github.io',  // نام مخزن
-  branch: 'main',               // شاخه‌ای که سایت ازش منتشر میشه
-  path: 'prices.json'           // مسیر فایل توی مخزن؛ اگه این صفحه توی پوشه‌ست، مسیر کامل رو بذار (مثلاً index/prices.json)
+  owner: 'Remyshops', // صاحب مخزن، همون که توی گیت‌هاب می‌بینی
+  repo: 'index',      // مخزنی که index.html سایت توشه (آدرس سایت: remyshops.github.io/index/)
+  path: 'prices.json' // فایل توی ریشه‌ی همون مخزن، کنار index.html
 };
-const PC_READ_URL = 'prices.json'; // خوندن از کنار همین صفحه
+const PC_READ_URL = 'prices.json'; // همون فایل روی سایت: remyshops.github.io/index/prices.json
 
 const pcFields = []; // هر قیمت قابل تغییر: {id, obj, key, original}
 const pcRows = [];   // هر ردیف یک محصول، با قیمت‌های خرده و عمده‌اش
@@ -3547,18 +3550,45 @@ function pcRefresh(){
 
 /* ---------- خواندن و ذخیره‌ی فایل قیمت ---------- */
 async function pcLoadPublished(){
-  try{
-    const res = await fetch(PC_READ_URL + '?v=' + Date.now(), {cache: 'no-store'});
-    if(!res.ok) return {};
-    const data = await res.json();
-    const prices = (data && data.prices) || {};
-    const out = {};
-    pcFields.forEach(f=>{
-      const v = prices[f.id];
-      if(typeof v === 'number' && isFinite(v) && v >= 0) out[f.id] = v;
-    });
-    return out;
-  }catch(e){ return {}; }
+  let res;
+  try{ res = await fetch(PC_READ_URL + '?v=' + Date.now(), {cache: 'no-store'}); }
+  catch(e){ return {map: {}, status: 'error', detail: 'اتصال'}; }
+  if(res.status === 404) return {map: {}, status: 'missing'};
+  if(!res.ok) return {map: {}, status: 'error', detail: res.status};
+  let data;
+  try{ data = await res.json(); }
+  catch(e){ return {map: {}, status: 'invalid'}; }
+  const src = (data && data.prices && typeof data.prices === 'object') ? data.prices
+            : (data && typeof data === 'object' ? data : {});
+  const known = new Set(pcFields.map(f => f.id));
+  const meta = new Set(['version', 'updatedAt']);
+  const map = {};
+  let unknown = 0;
+  Object.keys(src).forEach(k=>{
+    const v = src[k];
+    if(known.has(k)){
+      if(typeof v === 'number' && isFinite(v) && v >= 0) map[k] = v; else unknown++;
+    } else if(!meta.has(k)) unknown++;
+  });
+  const count = Object.keys(map).length;
+  if(count === 0) return {map, status: unknown ? 'unknown' : 'empty', unknown};
+  return {map, status: 'ok', count, unknown};
+}
+
+function pcSetFileStatus(status, count, unknown, detail){
+  const el = document.getElementById('pcFileStatus');
+  if(!el) return;
+  const extra = unknown ? ' (' + unknown + ' کلید ناشناخته نادیده گرفته شد)' : '';
+  const texts = {
+    ok: '✅ فایل قیمت خونده شد؛ ' + count + ' قیمت روی سایت اعمال شده' + extra,
+    missing: 'ℹ️ فایل prices.json پیدا نشد؛ الان قیمت‌های اصلی نشون داده میشن',
+    empty: 'ℹ️ فایل prices.json هست ولی هیچ قیمتی توش نیست؛ قیمت‌های اصلی نشون داده میشن',
+    unknown: '⚠️ فایل خونده شد ولی هیچ قیمتی با نام درست پیدا نشد (' + unknown + ' کلید ناشناخته). کلیدها باید دقیقاً مثل WB:نام محصول باشن',
+    invalid: '❌ فایل prices.json خونده نشد؛ فرمت JSON‌ش خرابه',
+    error: '❌ خواندن فایل قیمت ناموفق بود' + (detail ? ' (کد ' + detail + ')' : '')
+  };
+  el.textContent = texts[status] || '';
+  el.dataset.status = status;
 }
 
 function pcB64Enc(str){
@@ -3600,7 +3630,7 @@ async function pcCommit(mutate){
   const headers = {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28'};
 
   let res;
-  try{ res = await fetch(url + '?ref=' + PC_GH.branch + '&t=' + Date.now(), {headers, cache: 'no-store'}); }
+  try{ res = await fetch(url + '?t=' + Date.now(), {headers, cache: 'no-store'}); }
   catch(e){ throw new Error('اتصال به گیت‌هاب برقرار نشد (اینترنت یا VPN رو چک کن)'); }
 
   let base = {}, sha = null;
@@ -3615,7 +3645,7 @@ async function pcCommit(mutate){
 
   const next = mutate(base);
   const body = JSON.stringify({version: 1, updatedAt: new Date().toISOString(), prices: next}, null, 2) + '\n';
-  const payload = {message: 'بروزرسانی قیمت‌ها', content: pcB64Enc(body), branch: PC_GH.branch};
+  const payload = {message: 'بروزرسانی قیمت‌ها', content: pcB64Enc(body)};
   if(sha) payload.sha = sha;
 
   let put;
@@ -3632,6 +3662,7 @@ async function pcCommitAndApply(mutate, okMsg){
   try{
     const next = await pcCommit(mutate);
     pcOverrides = next;
+    pcSetFileStatus('ok', Object.keys(next).length, 0);
     pcApplyOverrides();
     pcRefresh();
     pcShowMsg(okMsg + '. معمولاً چند دقیقه طول می‌کشه تا برای همه‌ی بازدیدکننده‌ها نمایش داده بشه.', true);
@@ -3756,10 +3787,12 @@ buildPcRows();
 pcApplyOverrides();
 pcBuildPickList();
 pcRenderPreview();
-pcLoadPublished().then(map=>{
-  pcOverrides = map;
+pcLoadPublished().then(r=>{
+  pcOverrides = r.map;
   pcApplyOverrides();
   pcRefresh();
+  pcSetFileStatus(r.status, r.count || 0, r.unknown || 0, r.detail);
+  console.info('[prices] status:', r.status, 'count:', r.count || 0, 'unknown:', r.unknown || 0);
 });
 
 /* ================= INVOICE (صدور فاکتور) ================= */
